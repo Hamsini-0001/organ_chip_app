@@ -1,6 +1,5 @@
 // User interface: DOM, controls, live refresh loop and start-up.
 
-import './style.css';
 import { BENCH, runBench } from './bench.js';
 import { C, drawBench, drawChart, readColors } from './charts.js';
 import { runs, saveRun } from './history.js';
