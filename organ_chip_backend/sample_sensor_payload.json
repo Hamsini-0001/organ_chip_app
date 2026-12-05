@@ -1,0 +1,8 @@
+{
+  "device_id": "chip-001",
+  "temperature_c": 37.0,
+  "ph": 7.2,
+  "dissolved_oxygen_mg_l": 5.5,
+  "flow_rate_ml_min": 1.2,
+  "notes": "Sample payload only"
+}\n
