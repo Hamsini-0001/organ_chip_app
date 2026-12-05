@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Virtual Organ-on-Chip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Virtual Organ-on-Chip</h1>
+      <p>Microfluidic simulation with machine-learning monitoring. Every reading on this page is simulated.</p>
+    </div>
+    <nav aria-label="Sections">
+      <span class="clock" id="clock" aria-label="Simulated time">T+00:00</span>
+      <a href="#s1">1 Chip explorer</a><a href="#s2">2 Control</a><a href="#s3">3 Monitoring</a><a href="#s4">4 AI centre</a><a href="#s5">5 Performance</a><button class="btn primary" id="reportBtn" type="button">Export report</button>
+    </nav>
+  </header>
+
+  <h3 class="sec" id="s1">1 · Virtual chip explorer</h3>
+  <section class="card" aria-label="Interactive 3D chip">
+    <div class="tb">
+      <button class="btn" id="viewReset" type="button">Reset view</button>
+      <label class="chk"><input type="checkbox" id="autoRot" checked> Auto-rotate</label>
+      <label class="chk"><input type="checkbox" id="showPorts" checked> Labels</label>
+    </div>
+    <div id="v3dWrap">
+      <div id="v3d" aria-label="Rotatable 3D organ-on-chip. Drag to rotate, or use the arrow keys. Click, then scroll to zoom."></div>
+      <div id="v3dLabels"></div>
+      <div class="hud">Drag to rotate · click, then scroll to zoom · double-click to reset</div>
+    </div>
+    <div class="legend">
+      <span>Particle speed <span class="ramp" aria-hidden="true"></span> slow to fast</span>
+    </div>
+    <p class="note">Simplified hydraulic model for illustration: flow splits between two separate channels by resistance, and speed rises where the top channel narrows. It is not a full CFD simulation and has not been validated against a physical chip.</p>
+  </section>
+
+  <h3 class="sec" id="s2">2 · Simulation control</h3>
+  <div class="g2">
+    <section class="card" aria-labelledby="h-ctl">
+      <div class="ch"><h2 id="h-ctl">Run and scenario</h2><span class="tag">fresh start per scenario</span></div>
+      <div class="tb">
+        <button class="btn primary" id="runBtn" type="button">Pause</button>
+        <div class="seg" role="group" aria-label="Simulation speed">
+          <button type="button" data-speed="1" aria-pressed="false">1×</button>
+          <button type="button" data-speed="3" aria-pressed="true">3×</button>
+          <button type="button" data-speed="10" aria-pressed="false">10×</button>
+        </div>
+        <button class="btn" id="resetBtn" type="button">Reset to defaults</button>
+      </div>
+      <div class="scen" id="scen" role="group" aria-label="Fault scenarios"></div>
+      <p class="note" id="scenNote"></p>
+      <label class="sw2"><input type="checkbox" id="aiOn" checked> AI feedback control of the pump</label>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="contSim"> Continue the existing simulation when I pick a scenario</label>
+      <p class="note">Off by default: each scenario starts from healthy tissue with a 60 s healthy history, and the previous run stays in the history table. Reset restores the default conditions and AI control.</p>
+    </section>
+    <section class="card" aria-labelledby="h-cond">
+      <div class="ch"><h2 id="h-cond">Operating conditions</h2><span class="tag">edit live</span></div>
+      <div class="sl"><label for="sBase">Baseline pump flow</label><output id="oBase"></output><input type="range" id="sBase" min="10" max="120" step="1"></div>
+      <div class="sl"><label for="sLoad">Cell metabolic load</label><output id="oLoad"></output><input type="range" id="sLoad" min="0.5" max="5" step="0.1"></div>
+      <div class="sl"><label for="sAcid">Acid production</label><output id="oAcid"></output><input type="range" id="sAcid" min="1" max="6" step="0.1"></div>
+      <div class="sl"><label for="sO2">O₂ in supplied medium</label><output id="oO2"></output><input type="range" id="sO2" min="4.5" max="9.5" step="0.1"></div>
+      <div class="sl"><label for="sOccl">Top-channel narrowing</label><output id="oOccl"></output><input type="range" id="sOccl" min="0" max="85" step="1"></div>
+      <div class="sl"><label for="sHeat">Heater plate offset</label><output id="oHeat"></output><input type="range" id="sHeat" min="-5" max="6" step="0.1"></div>
+      <label class="chk"><input type="checkbox" id="cBubble"> Air bubbles enter the inlet</label>
+    </section>
+  </div>
+
+  <h3 class="sec" id="s3">3 · Live monitoring</h3>
+  <div class="tiles" id="tiles"></div>
+  <div class="g2">
+    <section class="card" aria-labelledby="h-hyd">
+      <div class="ch"><h2 id="h-hyd">Pressure and channel flow</h2><span class="tag">illustrative hydraulic model</span></div>
+      <div class="kv">
+        <div><span>Pump command</span><b id="kCmd">50</b></div>
+        <div><span>Pressure (kPa)</span><b id="kP">1.7</b></div>
+        <div><span>Flow to top channel</span><b id="kSplit">62%</b></div>
+        <div><span>Top velocity (mm/s)</span><b id="kV1">1.7</b></div>
+        <div><span>Bottom velocity (mm/s)</span><b id="kV2">2.7</b></div>
+        <div><span>Peak at narrowing</span><b id="kV3">1.7</b></div>
+      </div>
+      <div class="pr"><span>Channel pressure</span><span id="pTxt">warn 5.0 · critical 7.0 kPa</span></div>
+      <div class="bar" aria-hidden="true"><i id="pBar" style="width:20%"></i><u style="left:62.5%"></u><u style="left:87.5%"></u></div>
+      <p class="note">Narrowing raises resistance. The pump pushes harder (pressure up) while less volume gets through (flow down), and flow shifts toward the open bottom channel. Wall shear in the top channel: <b id="kShear">0.03</b> Pa.</p>
+    </section>
+    <section class="card" aria-labelledby="h-bio">
+      <div class="ch"><h2 id="h-bio">Simulated tissue indicators</h2><span class="tag">not measured biology</span></div>
+      <div id="bio"></div>
+      <p class="note">These indicators are computed from the simulated pH, oxygen and temperature. They illustrate how conditions could affect tissue and are not experimental viability outcomes.</p>
+    </section>
+  </div>
+
+  <h3 class="sec" id="s4">4 · AI intelligence centre</h3>
+  <div class="status" aria-live="polite"><i id="aiDot"></i><span id="aiTxt">Nominal</span></div>
+  <div class="g2">
+    <section class="card" aria-labelledby="h-if">
+      <div class="ch"><h2 id="h-if">Anomaly detection · Isolation Forest</h2><span class="tag" id="mlTag">training…</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="big" id="scoreVal">–</span><span class="pill" id="scorePill">LEARNING</span><span class="note" style="margin:0" id="scoreThr"></span></div>
+      <canvas id="cv-score" class="wide" style="height:120px;margin-top:8px" role="img" aria-label="Anomaly score over the last 150 seconds"></canvas>
+      <p class="note" id="mlInfo"></p>
+    </section>
+    <section class="card" aria-labelledby="h-rf">
+      <div class="ch"><h2 id="h-rf">Fault identification · Random Forest</h2><span class="tag">8 operating classes</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="big" id="clsTop" style="font-size:20px">–</span><span class="pill info" id="clsConf"></span></div>
+      <div id="cls" style="margin-top:6px"></div>
+      <p class="note" id="clsAgree"></p>
+    </section>
+    <section class="card" aria-labelledby="h-why">
+      <div class="ch"><h2 id="h-why">Why the AI acted</h2><span class="tag">latest decision</span></div>
+      <div class="why" id="why"><p class="empty">No decision yet. Choose a scenario to watch the AI explain itself.</p></div>
+    </section>
+    <section class="card" aria-labelledby="h-cmp">
+      <div class="ch"><h2 id="h-cmp">Normal baseline vs now</h2><span class="tag">10 model inputs</span></div>
+      <div class="scroll"><table><thead><tr><th>Input</th><th>Normal range</th><th class="num">Now</th><th>Departure</th></tr></thead><tbody id="cmpBody"></tbody></table></div>
+      <p class="note">Normal range comes from simulated healthy runs across different flow rates and cell loads. Departure is measured in standard deviations.</p>
+    </section>
+    <section class="card" aria-labelledby="h-ctrl">
+      <div class="ch"><h2 id="h-ctrl">What flow can and cannot fix</h2><span class="tag">controllability</span></div>
+      <div class="scroll"><table><thead><tr><th>Condition</th><th>Pump flow?</th><th>What is needed</th></tr></thead><tbody id="ctrlBody"></tbody></table></div>
+    </section>
+    <section class="card" aria-labelledby="h-al">
+      <div class="ch"><h2 id="h-al">AI alerts</h2><span class="tag">rules and ML together</span></div>
+      <div class="act" id="active"></div>
+      <ul class="feed" id="feed"></ul>
+    </section>
+  </div>
+
+  <h3 class="sec" id="s5">5 · Performance analysis</h3>
+  <div class="g21">
+    <section class="card" aria-labelledby="h-bn">
+      <div class="ch"><h2 id="h-bn">Scenario comparison: AI control off vs on</h2><span class="tag" id="benchStatus">not run</span></div>
+      <div class="tb"><button class="btn primary" id="benchBtn" type="button">Run comparison (8 scenarios × 2)</button><span class="note" style="margin:0">Headless runs, 3 repeats each, 180 s of fault after a 60 s healthy start.</span></div>
+      <canvas id="cv-bench" class="wide" role="img" aria-label="Time in range per scenario with AI off and on"></canvas>
+      <div class="scroll"><table><thead><tr><th>Scenario</th><th class="num">In range off</th><th class="num">In range on</th><th class="num">Worst pH off / on</th><th class="num">Min viability off / on</th><th>Recovers</th></tr></thead><tbody id="benchBody"><tr><td colspan="6" class="empty">Press the button to compare how each scenario behaves with and without the AI controller.</td></tr></tbody></table></div>
+    </section>
+    <section class="card" aria-labelledby="h-hi">
+      <div class="ch"><h2 id="h-hi">Simulation history</h2><span class="tag">saved in this browser</span></div>
+      <div class="hist scroll"><table>
+        <thead><tr><th>Run</th><th class="num">Length</th><th class="num">In range</th><th class="num">Alerts</th><th class="num">Detect</th><th class="num">Min viab.</th><th class="num">AI on</th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table></div>
+      <p class="note">In range counts seconds when flow, temperature, pH, oxygen and pressure were all inside their limits. Detect is seconds from the start to the first alert.</p>
+    </section>
+  </div>
+
+  <details>
+    <summary>Model assumptions and parameters</summary>
+    <ul>
+      <li><b>Simulated data.</b> All sensor readings, tissue indicators and results come from this page's own model. Nothing is measured from a real chip or cells.</li>
+      <li><b>Hydraulics (illustrative).</b> Two parallel channels, top 1.0 × 0.3 mm and bottom 0.5 × 0.3 mm, each 12 mm long. Flow splits by parallel-plate conductance, and a narrowed channel’s resistance scales as <code>1/w³</code>. Pressure is <code>0.4 + 0.025 × command × (resistance ratio)</code> kPa. Delivered flow is <code>command ÷ (1 + 0.6 × (resistance ratio − 1))</code>, like a compliant pump losing flow as resistance rises. Particle speed in the 3D view is the channel velocity, divided by the remaining width where the channel narrows, with a parabolic profile across the width. Velocity is flow divided by cross-section; wall shear uses <code>6μQ/(w h²)</code> with μ = 0.78 mPa·s. This is not CFD.</li>
+      <li><b>pH.</b> <code>dpH/dt = −0.001 × acid × metabolism + 0.0004 × flow × (7.45 − pH)</code>. Fresh medium is assumed to arrive at pH 7.45. Buffering chemistry is not modelled.</li>
+      <li><b>Oxygen.</b> <code>dO₂/dt = 0.0004 × flow × (supply − O₂) − 0.008 × metabolism</code> in mg/L. Supply defaults to 6.9 mg/L.</li>
+      <li><b>Temperature.</b> First-order lag (20 s) toward the heater plate setting. Metabolism doubles per 10 °C (Q10 = 2).</li>
+      <li><b>Cell colour and tissue indicators.</b> Visual stress indicators derived from pH, oxygen and temperature deviations. Viability is a simple damage and recovery counter.</li>
+      <li><b>What flow cannot fix.</b> Raising flow helps low pH and low oxygen only while supply medium is adequate and pressure stays below its limit. Temperature drift, a weak oxygen supply, bubbles and blockages need a different intervention.</li>
+      <li><b>ML models.</b> An Isolation Forest (100 trees, 256-sample subsets) learns normal operation from simulated healthy runs. A Random Forest (60 trees, depth 9) is trained on simulated fault episodes and tested on held-out episodes. Accuracy on simulated data does not predict accuracy on real hardware. The rule-based safety layer stays active beside both models.</li>
+    </ul>
+  </details>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
